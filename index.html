@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AR Sejarah - Candi Prambanan</title>
+
+  <!-- Library A-Frame & AR.js (Wajib HTTPS saat dijalankan di HP) -->
+  <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    /* Header Atas */
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 999;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(24, 18, 12, 0.84);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .top-title h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    .top-title p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: #e7e5e4;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      white-space: nowrap;
+    }
+
+    .status-badge.detected {
+      background: rgba(34, 197, 94, 0.25);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+
+    .status-badge.locked {
+      background: rgba(251, 191, 36, 0.25);
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    /* Kartu Info Singkat Trimurti */
+    .temple-tabs {
+      position: fixed;
+      top: 74px;
+      left: 12px;
+      right: 12px;
+      z-index: 998;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .temple-chip {
+      background: rgba(24, 18, 12, 0.8);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 7px 6px;
+      text-align: center;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .temple-chip.active {
+      border-color: #fbbf24;
+      background: rgba(180, 83, 9, 0.55);
+    }
+
+    .temple-chip .name {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .temple-chip .desc {
+      display: block;
+      font-size: 10px;
+      color: #d6d3d1;
+      margin-top: 2px;
+    }
+
+    /* Banner Fakta Singkat */
+    .fact-banner {
+      position: fixed;
+      top: 130px;
+      left: 12px;
+      right: 12px;
+      z-index: 997;
+      background: rgba(24, 18, 12, 0.78);
+      backdrop-filter: blur(6px);
+      border-left: 3px solid #fbbf24;
+      border-radius: 8px;
+      padding: 8px 11px;
+      color: #f5f5f4;
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    /* Panel Kontrol Bawah */
+    .bottom-controls {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      z-index: 999;
+      background: rgba(24, 18, 12, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 16px;
+      padding: 12px 14px;
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .slider-row label {
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 78px;
+      color: #e7e5e4;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #fbbf24;
+      cursor: pointer;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr 1fr;
+      gap: 7px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-lock {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      color: #fff;
+    }
+
+    .btn-lock.active {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+    }
+
+    .btn-rotate {
+      background: #44403c;
+      color: #fafaf9;
+    }
+
+    .btn-rotate.active {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .btn-info {
+      background: #7c2d12;
+      color: #ffedd5;
+    }
+
+    .btn-marker {
+      background: #fbbf24;
+      color: #1c1917;
+    }
+
+    /* Modal Popup */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 10, 9, 0.82);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #1c1917;
+      color: #fafaf9;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-box h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: #fbbf24;
+    }
+
+    .modal-box h3 {
+      margin: 12px 0 4px;
+      font-size: 13px;
+      color: #fde68a;
+    }
+
+    .modal-box p, .modal-box li {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #d6d3d1;
+      margin: 0 0 6px;
+    }
+
+    .modal-box ul {
+      padding-left: 18px;
+      margin: 4px 0 10px;
+    }
+
+    .highlight-box {
+      background: #292524;
+      border: 1px solid #44403c;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 8px 0 12px;
+      font-size: 12px;
+      color: #fef3c7;
+    }
+
+    .marker-preview {
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .marker-preview img {
+      width: 180px;
+      height: 180px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .btn-close {
+      width: 100%;
+      background: #fbbf24;
+      color: #1c1917;
+      padding: 10px;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="top-bar">
+    <div class="top-title">
+      <h1>AR Candi Prambanan</h1>
+      <p>Sejarah Kerajaan Mataram Kuno (Hindu)</p>
+    </div>
+    <div id="statusBadge" class="status-badge">Cari Marker Hiro</div>
+  </div>
+
+  <!-- Tab 3 Candi Utama Trimurti -->
+  <div class="temple-tabs">
+    <div class="temple-chip" data-temple="wisnu" onclick="selectTemple('wisnu')">
+      <span class="name">Candi Wisnu</span>
+      <span class="desc">Utara • 33 m</span>
+    </div>
+    <div class="temple-chip active" data-temple="siwa" onclick="selectTemple('siwa')">
+      <span class="name">Candi Siwa</span>
+      <span class="desc">Tengah • 47 m</span>
+    </div>
+    <div class="temple-chip" data-temple="brahma" onclick="selectTemple('brahma')">
+      <span class="name">Candi Brahma</span>
+      <span class="desc">Selatan • 33 m</span>
+    </div>
+  </div>
+
+  <!-- Banner Penjelasan Singkat -->
+  <div id="factBanner" class="fact-banner">
+    <strong>Candi Siwa (Utama):</strong> Candi tertinggi (47 m) didedikasikan untuk Dewa Siwa (Pelebur). Di dalamnya terdapat arca Siwa Mahadewa, Durga (Roro Jonggrang), Agastya, dan Ganesha.
+  </div>
+
+  <!-- Panel Kontrol Bawah -->
+  <div class="bottom-controls">
+    <div class="slider-row">
+      <label for="rotateSlider">Putar Candi:</label>
+      <input id="rotateSlider" type="range" min="0" max="360" value="0" step="2" />
+    </div>
+    <div class="btn-group">
+      <button id="btnLock" class="btn-lock">KUNCI 3D</button>
+      <button id="btnAutoRotate" class="btn-rotate">PUTAR 360°</button>
+      <button id="btnInfo" class="btn-info">MATERI</button>
+      <button id="btnMarker" class="btn-marker">MARKER</button>
+    </div>
+  </div>
+
+  <!-- Modal Materi Sejarah -->
+  <div id="modalInfo" class="modal-overlay">
+    <div class="modal-box">
+      <h2>Materi Sejarah: Candi Prambanan</h2>
+      <div class="highlight-box">
+        <strong>Identitas Singkat:</strong><br/>
+        • Corak: <strong>Hindu (Trimurti)</strong> — Candi Hindu terbesar di Indonesia<br/>
+        • Kerajaan: <strong>Mataram Kuno</strong> (Wangsa Sanjaya)<br/>
+        • Pendiri: <strong>Rakai Pikatan</strong> (± 850 M), diperluas oleh Dyah Balitung<br/>
+        • Sumber Sejarah: <strong>Prasasti Siwagrha (856 M)</strong><br/>
+        • Lokasi: Perbatasan Sleman (DIY) & Klaten (Jawa Tengah)
+      </div>
+
+      <h3>1. Ciri Khas Arsitektur Hindu</h3>
+      <ul>
+        <li>Bentuk bangunan <strong>ramping dan menjulang tinggi</strong> (berbeda dengan Candi Borobudur yang tambun dan berundak lebar).</li>
+        <li>Puncak atap berbentuk <strong>Ratna</strong> (mahkota runcing), bukan Stupa.</li>
+        <li>Terbagi menjadi 3 tingkatan kosmologi Hindu: <em>Bhurloka</em> (dunia bawah/kaki), <em>Bhuvarloka</em> (dunia tengah/tubuh), dan <em>Svarloka</em> (dunia dewa/atap).</li>
+      </ul>
+
+      <h3>2. Tiga Candi Utama (Trimurti)</h3>
+      <ul>
+        <li><strong>Candi Siwa (Tengah, 47 m):</strong> Dewa Pelebur, berisi 4 bilik arca.</li>
+        <li><strong>Candi Wisnu (Utara, 33 m):</strong> Dewa Pemelihara, dihiasi relief <em>Krishnayana</em>.</li>
+        <li><strong>Candi Brahma (Selatan, 33 m):</strong> Dewa Pencipta, memuat kelanjutan relief <em>Ramayana</em>.</li>
+      </ul>
+
+      <h3>3. Nilai Penting & Pelestarian</h3>
+      <p>
+        Prambanan ditetapkan sebagai <strong>Situs Warisan Dunia UNESCO</strong> pada tahun 1991. Nama "Roro Jonggrang" berasal dari legenda rakyat setempat mengenai arca Dewi Durga di bilik utara Candi Siwa.
+      </p>
+
+      <button class="btn-close" onclick="closeModal('modalInfo')">Tutup Materi</button>
+    </div>
+  </div>
+
+  <!-- Modal Marker Hiro -->
+  <div id="modalMarker" class="modal-overlay">
+    <div class="modal-box">
+      <h2>Panduan Scan Marker Hiro</h2>
+      <p>
+        1. Arahkan kamera HP ke <strong>Marker Hiro</strong> di bawah ini (jarak 25–40 cm di tempat terang).<br/>
+        2. <strong>Tips Anti-Hilang:</strong> Jika candi sudah muncul atau jika tidak membawa kertas marker, tekan tombol <strong>KUNCI 3D</strong> agar Candi Prambanan tetap tampil stabil di layar!
+      </p>
+      <div class="marker-preview">
+        <img
+          src="https://raw.githubusercontent.com/AR-js-org/AR.js/master/data/images/hiro.png"
+          alt="Hiro Marker"
+        />
+      </div>
+      <button class="btn-close" onclick="closeModal('modalMarker')">Siap, Tutup</button>
+    </div>
+  </div>
+
+  <!-- Scene WebAR A-Frame -->
+  <a-scene
+    embedded
+    vr-mode-ui="enabled: false"
+    renderer="logarithmicDepthBuffer: true; antialias: true;"
+    arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix;"
+  >
+    <!-- Pencahayaan Hangat Candi -->
+    <a-light type="ambient" color="#fffbeb" intensity="0.75"></a-light>
+    <a-light type="directional" color="#fef3c7" intensity="0.95" position="3 5 3"></a-light>
+    <a-light type="directional" color="#93c5fd" intensity="0.3" position="-3 2 -2"></a-light>
+
+    <!-- Marker Hiro (Sebagai Sensor Pelacak) -->
+    <a-marker id="hiroMarker" preset="hiro" smooth="true" smoothCount="10" smoothTolerance="0.02" smoothThreshold="5"></a-marker>
+
+    <!-- Wadah Utama Candi Prambanan (Dikendalikan via JS agar anti-kedip & bisa di-Lock) -->
+    <a-entity id="prambananAnchor" visible="false">
+      <a-entity id="prambananRig" position="0 0 0" rotation="0 0 0" scale="0.72 0.72 0.72">
+
+        <!-- Pelataran Utama Batu Andesit -->
+        <a-box position="0 0.03 0" width="3.1" height="0.06" depth="1.55" color="#78716c" roughness="0.9"></a-box>
+        <a-box position="0 0.07 0" width="2.95" height="0.04" depth="1.4" color="#a8a29e" roughness="0.85"></a-box>
+
+        <!-- Pagar Rendah & Patok Sudut Pelataran -->
+        <a-box position="-1.42 0.14 -0.64" width="0.1" height="0.14" depth="0.1" color="#57534e"></a-box>
+        <a-box position="1.42 0.14 -0.64" width="0.1" height="0.14" depth="0.1" color="#57534e"></a-box>
+        <a-box position="-1.42 0.14 0.64" width="0.1" height="0.14" depth="0.1" color="#57534e"></a-box>
+        <a-box position="1.42 0.14 0.64" width="0.1" height="0.14" depth="0.1" color="#57534e"></a-box>
+
+        <!-- ================================================= -->
+        <!-- 1. CANDI SIWA (TENGAH - TERTINGGI, 47 METER)      -->
+        <!-- ================================================= -->
+        <a-entity id="templeSiwa" position="0 0.09 0">
+          <!-- Kaki Candi (Bhurloka) -->
+          <a-box position="0 0.12 0" width="0.96" height="0.24" depth="0.96" color="#57534e" roughness="0.9"></a-box>
+          <a-box position="0 0.27 0" width="0.84" height="0.08" depth="0.84" color="#44403c" roughness="0.9"></a-box>
+
+          <!-- Tangga Masuk Depan -->
+          <a-box position="0 0.09 0.54" width="0.24" height="0.18" depth="0.18" color="#78716c"></a-box>
+          <a-box position="0 0.04 0.65" width="0.24" height="0.08" depth="0.10" color="#a8a29e"></a-box>
+
+          <!-- Tubuh Candi (Bhuvarloka) -->
+          <a-box position="0 0.56 0" width="0.72" height="0.52" depth="0.72" color="#6b645c" roughness="0.85"></a-box>
+          <!-- Relung Pintu Gelap Depan -->
+          <a-box position="0 0.48 0.365" width="0.18" height="0.30" depth="0.03" color="#1c1917"></a-box>
+          <!-- Bingkai Kala di atas Pintu -->
+          <a-box position="0 0.66 0.37" width="0.24" height="0.07" depth="0.04" color="#44403c"></a-box>
+
+          <!-- Atap Berundak Ramping Khas Hindu (Svarloka) -->
+          <a-box position="0 0.89 0" width="0.62" height="0.16" depth="0.62" color="#57534e"></a-box>
+          <a-box position="0 1.05 0" width="0.52" height="0.16" depth="0.52" color="#6b645c"></a-box>
+          <a-box position="0 1.21 0" width="0.42" height="0.16" depth="0.42" color="#57534e"></a-box>
+          <a-box position="0 1.36 0" width="0.32" height="0.15" depth="0.32" color="#6b645c"></a-box>
+          <a-box position="0 1.50 0" width="0.23" height="0.14" depth="0.23" color="#44403c"></a-box>
+          <a-box position="0 1.62 0" width="0.15" height="0.12" depth="0.15" color="#57534e"></a-box>
+
+          <!-- Mahkota Ratna Utama di Puncak -->
+          <a-cylinder position="0 1.74 0" radius="0.06" height="0.14" color="#44403c"></a-cylinder>
+          <a-cone position="0 1.88 0" radius-bottom="0.065" radius-top="0.008" height="0.18" color="#fbbf24"></a-cone>
+
+          <!-- Ratna-Ratna Kecil Sudut Atap -->
+          <a-cone position="-0.27 1.02 0.27" radius-bottom="0.03" radius-top="0.005" height="0.12" color="#44403c"></a-cone>
+          <a-cone position="0.27 1.02 0.27" radius-bottom="0.03" radius-top="0.005" height="0.12" color="#44403c"></a-cone>
+          <a-cone position="-0.27 1.02 -0.27" radius-bottom="0.03" radius-top="0.005" height="0.12" color="#44403c"></a-cone>
+          <a-cone position="0.27 1.02 -0.27" radius-bottom="0.03" radius-top="0.005" height="0.12" color="#44403c"></a-cone>
+
+          <a-cone position="-0.19 1.33 0.19" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="0.19 1.33 0.19" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="-0.19 1.33 -0.19" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="0.19 1.33 -0.19" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+
+          <!-- Indikator Sorotan & Label -->
+          <a-ring id="ringSiwa" position="0 0.02 0" rotation="-90 0 0" radius-inner="0.56" radius-outer="0.62" color="#fbbf24" visible="true"></a-ring>
+          <a-text value="CANDI SIWA (47m)" position="0 2.12 0" color="#fde68a" align="center" width="2.2"></a-text>
+        </a-entity>
+
+        <!-- ================================================= -->
+        <!-- 2. CANDI WISNU (KIRI / UTARA - 33 METER)          -->
+        <!-- ================================================= -->
+        <a-entity id="templeWisnu" position="-0.98 0.09 0">
+          <!-- Kaki -->
+          <a-box position="0 0.10 0" width="0.72" height="0.20" depth="0.72" color="#57534e"></a-box>
+          <a-box position="0 0.06 0.42" width="0.18" height="0.12" depth="0.14" color="#78716c"></a-box>
+          <!-- Tubuh -->
+          <a-box position="0 0.40 0" width="0.54" height="0.40" depth="0.54" color="#6b645c"></a-box>
+          <a-box position="0 0.34 0.275" width="0.14" height="0.24" depth="0.03" color="#1c1917"></a-box>
+          <!-- Atap Berundak -->
+          <a-box position="0 0.67 0" width="0.46" height="0.14" depth="0.46" color="#57534e"></a-box>
+          <a-box position="0 0.80 0" width="0.37" height="0.13" depth="0.37" color="#6b645c"></a-box>
+          <a-box position="0 0.92 0" width="0.28" height="0.12" depth="0.28" color="#57534e"></a-box>
+          <a-box position="0 1.03 0" width="0.20" height="0.11" depth="0.20" color="#44403c"></a-box>
+          <a-box position="0 1.13 0" width="0.12" height="0.10" depth="0.12" color="#57534e"></a-box>
+          <!-- Puncak Ratna -->
+          <a-cone position="0 1.28 0" radius-bottom="0.05" radius-top="0.006" height="0.18" color="#d6d3d1"></a-cone>
+          <!-- Ratna Sudut -->
+          <a-cone position="-0.20 0.78 0.20" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="0.20 0.78 0.20" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="-0.20 0.78 -0.20" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="0.20 0.78 -0.20" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+
+          <a-ring id="ringWisnu" position="0 0.02 0" rotation="-90 0 0" radius-inner="0.42" radius-outer="0.47" color="#fbbf24" visible="false"></a-ring>
+          <a-text value="WISNU (33m)" position="0 1.50 0" color="#e7e5e4" align="center" width="1.8"></a-text>
+        </a-entity>
+
+        <!-- ================================================= -->
+        <!-- 3. CANDI BRAHMA (KANAN / SELATAN - 33 METER)      -->
+        <!-- ================================================= -->
+        <a-entity id="templeBrahma" position="0.98 0.09 0">
+          <!-- Kaki -->
+          <a-box position="0 0.10 0" width="0.72" height="0.20" depth="0.72" color="#57534e"></a-box>
+          <a-box position="0 0.06 0.42" width="0.18" height="0.12" depth="0.14" color="#78716c"></a-box>
+          <!-- Tubuh -->
+          <a-box position="0 0.40 0" width="0.54" height="0.40" depth="0.54" color="#6b645c"></a-box>
+          <a-box position="0 0.34 0.275" width="0.14" height="0.24" depth="0.03" color="#1c1917"></a-box>
+          <!-- Atap Berundak -->
+          <a-box position="0 0.67 0" width="0.46" height="0.14" depth="0.46" color="#57534e"></a-box>
+          <a-box position="0 0.80 0" width="0.37" height="0.13" depth="0.37" color="#6b645c"></a-box>
+          <a-box position="0 0.92 0" width="0.28" height="0.12" depth="0.28" color="#57534e"></a-box>
+          <a-box position="0 1.03 0" width="0.20" height="0.11" depth="0.20" color="#44403c"></a-box>
+          <a-box position="0 1.13 0" width="0.12" height="0.10" depth="0.12" color="#57534e"></a-box>
+          <!-- Puncak Ratna -->
+          <a-cone position="0 1.28 0" radius-bottom="0.05" radius-top="0.006" height="0.18" color="#d6d3d1"></a-cone>
+          <!-- Ratna Sudut -->
+          <a-cone position="-0.20 0.78 0.20" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="0.20 0.78 0.20" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="-0.20 0.78 -0.20" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+          <a-cone position="0.20 0.78 -0.20" radius-bottom="0.025" radius-top="0.004" height="0.10" color="#44403c"></a-cone>
+
+          <a-ring id="ringBrahma" position="0 0.02 0" rotation="-90 0 0" radius-inner="0.42" radius-outer="0.47" color="#fbbf24" visible="false"></a-ring>
+          <a-text value="BRAHMA (33m)" position="0 1.50 0" color="#e7e5e4" align="center" width="1.8"></a-text>
+        </a-entity>
+
+        <!-- Candi Wahana Mini (Nandi, Garuda, Angsa di Depan) -->
+        <a-entity position="0 0.09 0.56">
+          <!-- Candi Nandi (Depan Siwa) -->
+          <a-box position="0 0.12 0" width="0.22" height="0.24" depth="0.22" color="#57534e"></a-box>
+          <a-cone position="0 0.32 0" radius-bottom="0.11" radius-top="0.01" height="0.18" color="#44403c"></a-cone>
+          <!-- Candi Garuda (Depan Wisnu) -->
+          <a-box position="-0.98 0.10 0" width="0.18" height="0.20" depth="0.18" color="#57534e"></a-box>
+          <a-cone position="-0.98 0.27 0" radius-bottom="0.09" radius-top="0.01" height="0.15" color="#44403c"></a-cone>
+          <!-- Candi Angsa (Depan Brahma) -->
+          <a-box position="0.98 0.10 0" width="0.18" height="0.20" depth="0.18" color="#57534e"></a-box>
+          <a-cone position="0.98 0.27 0" radius-bottom="0.09" radius-top="0.01" height="0.15" color="#44403c"></a-cone>
+        </a-entity>
+
+      </a-entity>
+    </a-entity>
+
+    <a-entity id="arCamera" camera></a-entity>
+  </a-scene>
+
+  <script>
+    const hiroMarker = document.getElementById('hiroMarker');
+    const prambananAnchor = document.getElementById('prambananAnchor');
+    const prambananRig = document.getElementById('prambananRig');
+    const statusBadge = document.getElementById('statusBadge');
+    const factBanner = document.getElementById('factBanner');
+
+    const rotateSlider = document.getElementById('rotateSlider');
+    const btnLock = document.getElementById('btnLock');
+    const btnAutoRotate = document.getElementById('btnAutoRotate');
+    const btnInfo = document.getElementById('btnInfo');
+    const btnMarker = document.getElementById('btnMarker');
+
+    const ringSiwa = document.getElementById('ringSiwa');
+    const ringWisnu = document.getElementById('ringWisnu');
+    const ringBrahma = document.getElementById('ringBrahma');
+
+    let markerVisible = false;
+    let lastSeenTime = 0;
+    let isLocked = false;
+    let autoRotate = false;
+    let currentRotY = 0;
+
+    // Data ringkas 3 Candi Trimurti
+    const templeFacts = {
+      siwa: '<strong>Candi Siwa (Utama):</strong> Candi tertinggi (47 m) untuk Dewa Siwa (Pelebur). Di dalamnya ada arca Siwa Mahadewa, Durga (Roro Jonggrang), Agastya, dan Ganesha.',
+      wisnu: '<strong>Candi Wisnu (Utara):</strong> Tinggi 33 m untuk Dewa Wisnu (Pemelihara). Dinding pagar langkannya memuat relief kisah <em>Krishnayana</em>.',
+      brahma: '<strong>Candi Brahma (Selatan):</strong> Tinggi 33 m untuk Dewa Brahma (Pencipta). Memuat lanjutan relief epos <em>Ramayana</em> dari Candi Siwa.'
+    };
+
+    function selectTemple(key) {
+      document.querySelectorAll('.temple-chip').forEach(el => {
+        el.classList.toggle('active', el.dataset.temple === key);
+      });
+      factBanner.innerHTML = templeFacts[key];
+      ringSiwa.setAttribute('visible', key === 'siwa');
+      ringWisnu.setAttribute('visible', key === 'wisnu');
+      ringBrahma.setAttribute('visible', key === 'brahma');
+    }
+
+    // Event deteksi Marker Hiro
+    hiroMarker.addEventListener('markerFound', () => {
+      markerVisible = true;
+      lastSeenTime = Date.now();
+      if (!isLocked) {
+        statusBadge.textContent = 'Marker Terdeteksi ✓';
+        statusBadge.className = 'status-badge detected';
+      }
+    });
+
+    hiroMarker.addEventListener('markerLost', () => {
+      markerVisible = false;
+      if (!isLocked) {
+        statusBadge.textContent = 'Cari Marker Hiro';
+        statusBadge.className = 'status-badge';
+      }
+    });
+
+    // Tombol Kunci 3D (Solusi Anti-Kedip & Bisa Tanpa Marker)
+    btnLock.addEventListener('click', () => {
+      isLocked = !isLocked;
+      btnLock.classList.toggle('active', isLocked);
+      btnLock.textContent = isLocked ? 'BUKA KUNCI' : 'KUNCI 3D';
+
+      if (isLocked) {
+        statusBadge.textContent = 'Mode Terkunci ✓';
+        statusBadge.className = 'status-badge locked';
+        prambananAnchor.object3D.visible = true;
+        prambananAnchor.object3D.position.set(0, -0.55, -2.85);
+        prambananAnchor.object3D.rotation.set(0.18, 0, 0);
+      } else {
+        statusBadge.textContent = markerVisible ? 'Marker Terdeteksi ✓' : 'Cari Marker Hiro';
+        statusBadge.className = markerVisible ? 'status-badge detected' : 'status-badge';
+      }
+    });
+
+    // Tombol Putar Otomatis 360°
+    btnAutoRotate.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      btnAutoRotate.classList.toggle('active', autoRotate);
+      btnAutoRotate.textContent = autoRotate ? 'STOP PUTAR' : 'PUTAR 360°';
+    });
+
+    // Slider Rotasi Manual
+    rotateSlider.addEventListener('input', (e) => {
+      autoRotate = false;
+      btnAutoRotate.classList.remove('active');
+      btnAutoRotate.textContent = 'PUTAR 360°';
+      currentRotY = parseFloat(e.target.value);
+      prambananRig.setAttribute('rotation', `0 ${currentRotY} 0`);
+    });
+
+    // Loop utama: smoothing anti-kedip + masa tenggang 1.5 detik saat marker sempat hilang
+    function tickLoop() {
+      const now = Date.now();
+
+      if (isLocked) {
+        prambananAnchor.object3D.visible = true;
+      } else {
+        if (markerVisible) {
+          lastSeenTime = now;
+          prambananAnchor.object3D.visible = true;
+          prambananAnchor.object3D.position.lerp(hiroMarker.object3D.position, 0.25);
+          prambananAnchor.object3D.quaternion.slerp(hiroMarker.object3D.quaternion, 0.25);
+        } else if (now - lastSeenTime < 1500 && lastSeenTime > 0) {
+          // Pertahankan objek selama 1,5 detik agar tidak berkedip saat tangan sedikit goyang
+          prambananAnchor.object3D.visible = true;
+        } else {
+          prambananAnchor.object3D.visible = false;
+        }
+      }
+
+      if (autoRotate) {
+        currentRotY = (currentRotY + 0.6) % 360;
+        rotateSlider.value = Math.round(currentRotY);
+        prambananRig.setAttribute('rotation', `0 ${currentRotY} 0`);
+      }
+
+      requestAnimationFrame(tickLoop);
+    }
+    tickLoop();
+
+    // Modal Controls
+    btnInfo.addEventListener('click', () => {
+      document.getElementById('modalInfo').classList.add('open');
+    });
+
+    btnMarker.addEventListener('click', () => {
+      document.getElementById('modalMarker').classList.add('open');
+    });
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+  </script>
+</body>
+</html>
